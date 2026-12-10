@@ -1,31 +1,38 @@
-# The Ultimate Workdesk v0.4.3
+# The Ultimate Workdesk v1.0.0
 
-A light, white-and-sky-blue workspace for organising everyday work.
+A free, local-first Chrome extension for organizing everyday work. The extension uses a white-and-sky-blue interface and stores workspace records in the current browser profile.
 
-## Included
-- Overview dashboard with task progress and due-date-sorted upcoming tasks
-- Task manager with priority, due dates, completion, filtering and deletion
-- Daily planner with date/time ordering
-- Local client records and notes
-- Manual lead tracker
-- Proposal draft builder with clipboard fallback
+## Features
+
+- Dashboard with task progress, upcoming tasks, saved-record counts, and tracked time
+- Task creation, editing, completion, deletion, priorities, due dates, and filters
+- Daily planning with editable dates and times
+- Client records with email, notes, and follow-up dates
+- Manually saved and editable leads
 - Manual opportunity tracker with HTTP/HTTPS URL validation
-- Local persistence using `chrome.storage.local`
-- Serialized save operations, rollback on storage failure, and clearer error feedback
-- Improved keyboard focus visibility and reduced-motion support
-- Safer queued task updates that look up records by ID when the queued action runs
-- Startup data-loading synchronization to prevent early saves from overwriting existing workspace data.
+- Editable, locally saved proposal drafts with copy support; drafts are generated from the details you enter, not by AI
+- Start, pause, and stop time tracking with locally saved session history
+- Editable invoice details populated with completed tracked hours, an explicit approval step, and a print layout that Chrome can save as PDF
+- User-triggered page capture for supported `http` and `https` tabs; captured details are shown for review and editing before saving
+- An optional floating reference panel that appears on a supported page only after you explicitly enable it for that page
+- Serialized local-storage writes with rollback on save failure and no writes when initial workspace loading fails
 
-## Known limitations
-Automatic lead collection from Maps or business directories, external opportunity monitoring, notifications, AI-powered proposal generation, AI trust scoring, cloud sync, accounts and multi-device access are not implemented. These require additional services, API access, backend infrastructure, permissions and security work. This release does not claim those integrations are active.
+## Page access and limitations
+
+The extension has no backend, account, paid API, subscription, cloud sync, or mandatory external service. It requests `activeTab` and `scripting` permissions only to capture a page or show the reference panel after you invoke those actions. Browser-internal pages and some restricted sites do not permit script access, so page capture and the panel are not universally available.
+
+Page capture reads the active page's title, URL, selected text, and a bounded amount of visible page text. You can edit that information and must explicitly save it. The floating panel is injected only after you click its control and can be closed on the page. Its notes are stored locally under a separate extension storage key.
+
+The invoice workflow creates a print-ready document rather than a PDF file directly. Open the print view, choose **Print / Save as PDF**, and select Chrome's PDF destination. Review client details, hours, and rate before approving the invoice.
 
 ## Install in desktop Chrome
-1. Extract the ZIP to a folder.
+
+1. Download or extract this repository to a folder.
 2. Open `chrome://extensions`.
 3. Turn on **Developer mode**.
-4. Select **Load unpacked** and choose the extracted folder containing `manifest.json`.
+4. Select **Load unpacked** and choose the folder containing `manifest.json`.
 
-Chrome for Android does not directly support installing Chrome extensions. This package is intended for desktop Chrome testing.
+Chrome for Android does not directly support installing Chrome extensions. This package is intended for desktop Chrome.
 
 ## Data
-This version stores workspace records locally in the browser profile through `chrome.storage.local`. Removing the extension or clearing its stored data may remove those records. There is no cloud backup in this release.
+Workspace records are stored in `chrome.storage.local` in the current browser profile. There is no cloud backup or multi-device access. Removing the extension or clearing its stored data may remove those records. The extension preserves existing workspace data when upgrading; previously saved Job Radar opportunities remain available in the Job Radar feature.
