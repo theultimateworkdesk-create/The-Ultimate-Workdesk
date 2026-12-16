@@ -9,7 +9,6 @@ A free, local-first Chrome extension for organizing everyday work. The extension
 - Daily planning with editable dates and times
 - Client records with email, notes, and follow-up dates
 - Manually saved and editable leads
-- Manual opportunity tracker with HTTP/HTTPS URL validation
 - Editable, locally saved proposal drafts with copy support; drafts are generated from the details you enter, not by AI
 - Start, pause, and stop time tracking with locally saved session history
 - Editable invoice details populated with completed tracked hours, an explicit approval step, and a print layout that Chrome can save as PDF
@@ -35,4 +34,4 @@ The invoice workflow creates a print-ready document rather than a PDF file direc
 Chrome for Android does not directly support installing Chrome extensions. This package is intended for desktop Chrome.
 
 ## Data
-Workspace records are stored in `chrome.storage.local` in the current browser profile. There is no cloud backup or multi-device access. Removing the extension or clearing its stored data may remove those records. The extension preserves existing workspace data when upgrading; previously saved Job Radar opportunities remain available in the Job Radar feature.
+Workspace records are stored in `chrome.storage.local` in the current browser profile. There is no cloud backup or multi-device access. Removing the extension or clearing its stored data may remove those records. The extension preserves supported workspace records and unrelated saved workspace fields when upgrading.
