@@ -26,10 +26,17 @@ The invoice workflow creates a print-ready document rather than a PDF file direc
 
 ## Install in desktop Chrome
 
-1. Download or extract this repository to a folder.
-2. Open `chrome://extensions`.
-3. Turn on **Developer mode**.
-4. Select **Load unpacked** and choose the folder containing `manifest.json`.
+The GitHub release is a ZIP package; downloading it does not install the extension. Chrome blocks direct installation of self-hosted extensions on ordinary Windows and macOS installations. A Windows installer cannot legitimately remove this restriction. Chrome supports direct installation of self-hosted, packed extensions on Linux, but this release does not include a `.crx` package.
+
+For the current GitHub ZIP, install manually:
+
+1. [Download TUW-v1.0.0.zip](https://github.com/theultimateworkdesk-create/The-Ultimate-Workdesk/releases/download/v1.0.0/TUW-v1.0.0.zip).
+2. Extract the ZIP to a folder and keep that folder in place.
+3. Open `chrome://extensions` in desktop Chrome.
+4. Turn on **Developer mode**.
+5. Select **Load unpacked** and choose the extracted folder containing `manifest.json`.
+
+These steps are required for this ZIP distribution. See [Chrome's extension distribution documentation](https://developer.chrome.com/docs/extensions/how-to/distribute/) for platform-specific restrictions.
 
 Chrome for Android does not directly support installing Chrome extensions. This package is intended for desktop Chrome.
 
