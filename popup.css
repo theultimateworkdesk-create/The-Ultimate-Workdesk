@@ -6,3 +6,15 @@ button:disabled{cursor:not-allowed;opacity:.6}
 .compact-item span:first-child{min-width:0;overflow-wrap:anywhere}
 .compact-item span:last-child{flex:0 0 auto;text-align:right}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+.app{color:var(--workdesk-ink)}
+.glass{background:var(--workdesk-glass);box-shadow:var(--workdesk-shadow)}
+.stats strong{color:var(--workdesk-blue)}
+.tab.active{color:var(--workdesk-blue-dark)}
+.transfer-bar{display:flex;justify-content:flex-end;gap:7px;margin:-5px 0 12px}
+.transfer-bar button,.transfer-dialog button{font-size:10px}
+.transfer-dialog{width:min(380px,calc(100% - 24px));padding:0;border:0;border-radius:17px;background:transparent}
+.transfer-dialog::backdrop{background:#19364e66;backdrop-filter:blur(3px)}
+.transfer-dialog .form{margin:0}
+.transfer-dialog h2{font-size:17px;margin:0}
+.transfer-dialog .notice,.transfer-dialog .privacy-note{margin:0}
+.transfer-dialog .form-row{justify-content:flex-end}

@@ -15,6 +15,7 @@ let mutationQueue = Promise.resolve();
 let workspaceReadyPromise = Promise.resolve();
 let editingProposalId = null;
 let timerTick;
+let pendingImport = null;
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const localDate = date => {
@@ -485,6 +486,70 @@ $('toggleReference').addEventListener('click', async () => {
   } catch (error) {
     console.error('Could not show the reference workspace:', error);
     announce('The reference panel is unavailable on this page. Try a supported http or https webpage.', true);
+  }
+});
+
+$('chooseImport').addEventListener('click', () => $('importFile').click());
+
+$('exportWorkspace').addEventListener('click', async () => {
+  try {
+    await workspaceReadyPromise;
+    if (!workspaceLoaded) throw new Error('Workspace data is unavailable.');
+    const exportData = WorkdeskTransfer.createExport({ ...workspaceExtras, ...db });
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `workdesk-export-${localDate(new Date())}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    announce('Workspace export downloaded. Page captures and reference-panel notes are not included.');
+  } catch (error) {
+    console.error('Could not export the local workspace:', error);
+    announce('Could not export your workspace. Check that saved data is available and try again.', true);
+  }
+});
+
+$('importFile').addEventListener('change', async event => {
+  const file = event.currentTarget.files?.[0];
+  if (!file) return;
+  try {
+    await workspaceReadyPromise;
+    if (!workspaceLoaded) throw new Error('Workspace data is unavailable.');
+    pendingImport = WorkdeskTransfer.parseImport(await file.text());
+    const counts = WorkdeskTransfer.WORKSPACE_KEYS.map(key => {
+      const value = pendingImport.workspace[key];
+      if (Array.isArray(value)) return `${value.length} ${key}`;
+      return key === 'timer'
+        ? (value ? 'an active timer' : 'no active timer')
+        : (value ? 'an invoice draft' : 'no invoice draft');
+    });
+    $('importSummary').textContent = `The file contains ${counts.join(', ')}. Existing matching data will be replaced.`;
+    $('importDialog').showModal();
+  } catch (error) {
+    pendingImport = null;
+    console.error('Could not read workspace import:', error);
+    announce(error?.name === 'TypeError' ? error.message : 'Could not read the selected export file.', true);
+  } finally {
+    event.currentTarget.value = '';
+  }
+});
+
+$('cancelImport').addEventListener('click', () => {
+  pendingImport = null;
+  $('importDialog').close();
+});
+
+$('confirmImport').addEventListener('click', async () => {
+  if (!pendingImport) return;
+  const envelope = pendingImport;
+  const saved = await commitMutation(() => {
+    const imported = WorkdeskTransfer.prepareImport({ ...workspaceExtras, ...db }, envelope);
+    for (const key of WorkdeskTransfer.WORKSPACE_KEYS) db[key] = imported[key];
+  }, 'Workspace data imported. Extension-only data was kept.');
+  if (saved) {
+    pendingImport = null;
+    $('importDialog').close();
   }
 });
 

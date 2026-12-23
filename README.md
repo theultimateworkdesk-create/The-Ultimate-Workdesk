@@ -1,6 +1,8 @@
-# The Ultimate Workdesk v1.0.0
+# The Ultimate Workdesk
 
 A free, local-first Chrome extension for organizing everyday work. The extension uses a white-and-sky-blue interface and stores workspace records in the current browser profile.
+
+The published Chrome Extension release remains **v1.0.0**. The repository also contains the next development build and a separate installable PWA.
 
 ## Features
 
@@ -15,6 +17,18 @@ A free, local-first Chrome extension for organizing everyday work. The extension
 - User-triggered page capture for supported `http` and `https` tabs; captured details are shown for review and editing before saving
 - An optional floating reference panel that appears on a supported page only after you explicitly enable it for that page
 - Serialized local-storage writes with rollback on save failure and no writes when initial workspace loading fails
+
+## Separate PWA
+
+The PWA in [`pwa/`](./pwa/) provides the Dashboard, Task Manager, Daily Planner, Client CRM, Lead Tracker, Proposal Builder, Time Tracker, and Invoice Generator in a responsive full-page interface. It stores data in this browser's IndexedDB and can be installed with Chrome's native **Install** option. Its app shell is cached for offline launch after the first successful visit. Page Capture and the Floating Reference Panel remain Extension-only.
+
+The Extension and PWA do not sync automatically. In either app, use **Export workspace** to download a versioned JSON file; in the other app, choose **Import workspace**, review the preview, and confirm replacement. Import validation runs before any data is written. The Extension preserves its saved page captures and other Extension-only data during import; these and Floating Reference Panel notes are not included in exports. A failed save leaves the destination data unchanged.
+
+To try the PWA locally, serve the repository root over localhost (for example, `python3 -m http.server 8000`) and open `http://localhost:8000/pwa/`.
+
+### GitHub Pages deployment
+
+The manual workflow at [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) prepares a PWA-only Pages artifact. It is deliberately limited to **workflow_dispatch**: adding the configuration does not deploy anything. To publish after approval, set the repository's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**, then manually run **Deploy Workdesk PWA to GitHub Pages** from the Actions tab. The PWA will be available under the repository's `/pwa/` path. GitHub Pages is free for public repositories; no paid API, hosting, or application dependency is used.
 
 ## Page access and limitations
 
@@ -41,4 +55,4 @@ These steps are required for this ZIP distribution. See [Chrome's extension dist
 Chrome for Android does not directly support installing Chrome extensions. This package is intended for desktop Chrome.
 
 ## Data
-Workspace records are stored in `chrome.storage.local` in the current browser profile. There is no cloud backup or multi-device access. Removing the extension or clearing its stored data may remove those records. The extension preserves supported workspace records and unrelated saved workspace fields when upgrading.
+Extension workspace records are stored in `chrome.storage.local`; PWA records are stored in IndexedDB. Both are local to the browser profile and device, with no cloud backup or automatic multi-device access. Removing the Extension or clearing browser storage may remove its records. The Extension preserves supported workspace records and unrelated saved workspace fields when upgrading.

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#eaf7fd">
+  <meta name="description" content="A private, local-first workspace for planning work and managing clients.">
+  <title>The Ultimate Workdesk</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/workdesk.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../shared/workdesk-theme.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main class="app-shell">
+  <header class="topbar glass">
+    <a class="brand" href="#home" aria-label="The Ultimate Workdesk home"><span class="brand-mark">UW</span><span><small>YOUR PERSONAL WORKSPACE</small><strong>The Ultimate <b>Workdesk</b></strong></span></a>
+    <div class="header-actions"><button id="exportWorkspace" class="secondary" type="button">Export</button><button id="chooseImport" class="secondary" type="button">Import</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+  </header>
+  <section class="hero glass">
+    <div><p class="eyebrow">YOUR WORKSPACE</p><h1>Make today count.</h1><p>Plan clearly. Stay focused. Move forward.</p></div>
+    <div class="hero-mark" aria-hidden="true">✦</div>
+  </section>
+  <div class="workspace-layout">
+    <nav class="tabs glass" aria-label="Workspace sections">
+      <button class="tab active" data-view="home">Dashboard</button>
+      <button class="tab" data-view="tasks">Task Manager</button>
+      <button class="tab" data-view="planner">Daily Planner</button>
+      <button class="tab" data-view="clients">Client CRM</button>
+      <button class="tab" data-view="leads">Lead Tracker</button>
+      <button class="tab" data-view="proposals">Proposal Builder</button>
+      <button class="tab" data-view="time">Time Tracker</button>
+      <button class="tab" data-view="invoices">Invoice Generator</button>
+    </nav>
+    <div class="content">
+      <section id="home" class="view active">
+        <div class="section-heading"><div><p class="eyebrow">OVERVIEW</p><h2>Today at a glance</h2></div><span id="todayLabel" class="date-pill"></span></div>
+        <div class="stats">
+          <article class="glass stat"><small>Open tasks</small><strong id="openCount">0</strong></article>
+          <article class="glass stat"><small>Completed</small><strong id="doneCount">0</strong></article>
+          <article class="glass stat"><small>Clients</small><strong id="clientCount">0</strong></article>
+          <article class="glass stat"><small>Saved leads</small><strong id="leadCount">0</strong></article>
+        </div>
+        <article class="glass panel"><div class="row"><b>Task completion</b><b id="progressText">0%</b></div><div class="track" role="progressbar" aria-label="Task completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progressBar"></div></div></article>
+        <article class="glass panel"><div class="row"><b>Time tracked</b><b id="timeTotal">0h 0m</b></div><p id="timerSummary" class="summary">No active timer.</p></article>
+        <article class="glass panel"><div class="row"><b>Upcoming tasks</b><button class="text-button" data-go="tasks" type="button">View all</button></div><div id="upcomingList" class="compact-list"></div></article>
+        <p class="privacy-note">Saved locally in this browser. No account or cloud sync.</p>
+      </section>
+      <section id="tasks" class="view">
+        <div class="section-heading"><div><p class="eyebrow">STAY ON TRACK</p><h2>Task Manager</h2></div></div>
+        <form id="taskForm" class="glass form"><label>Task name<input id="taskName" maxlength="140" placeholder="What needs to get done?" required></label><div class="form-row"><label>Priority<select id="taskPriority"><option>Medium</option><option>High</option><option>Low</option></select></label><label>Due date<input id="taskDueDate" type="date"></label></div><button class="primary">Add task <span>＋</span></button></form>
+        <div class="list-toolbar"><b>Your tasks</b><select id="taskFilter" aria-label="Filter tasks"><option value="all">All tasks</option><option value="open">Open</option><option value="done">Completed</option></select></div><div id="taskList" class="list"></div>
+      </section>
+      <section id="planner" class="view">
+        <p class="eyebrow">STRUCTURE YOUR DAY</p><h2>Daily Planner</h2>
+        <form id="planForm" class="glass form"><label>Activity<input id="planName" maxlength="140" placeholder="Activity or focus block" required></label><div class="form-row"><label>Date<input id="planDate" type="date"></label><label>Time<input id="planTime" type="time"></label></div><button class="primary">Add to planner <span>＋</span></button></form>
+        <div id="planList" class="list"></div>
+      </section>
+      <section id="clients" class="view">
+        <p class="eyebrow">RELATIONSHIP MANAGEMENT</p><h2>Client CRM</h2>
+        <form id="clientForm" class="glass form"><label>Client / company<input id="clientName" maxlength="120" placeholder="Name or company" required></label><label>Email<input id="clientEmail" type="email" maxlength="254" placeholder="Email address (optional)"></label><label>Notes<input id="clientNote" maxlength="1000" placeholder="Important context"></label><label>Follow-up date<input id="clientFollowUp" type="date"></label><button class="primary">Save client <span>＋</span></button></form>
+        <div id="clientList" class="list"></div>
+      </section>
+      <section id="leads" class="view">
+        <p class="eyebrow">PROSPECT ORGANISATION</p><h2>Lead Tracker</h2>
+        <form id="leadForm" class="glass form"><label>Business / contact name<input id="leadName" maxlength="140" placeholder="Business or contact" required></label><div class="form-row"><label>Source<input id="leadSource" maxlength="240" placeholder="Website, referral, etc."></label><label>Contact<input id="leadContact" maxlength="254" placeholder="Email / phone"></label></div><button class="primary">Save lead <span>＋</span></button></form>
+        <div id="leadList" class="list"></div>
+      </section>
+      <section id="proposals" class="view">
+        <p class="eyebrow">WRITE WITH CLARITY</p><h2>Proposal Builder</h2>
+        <p class="notice">Create an editable draft from the details you provide. Review every draft before sending.</p>
+        <div class="glass form"><label>Client name<input id="pClient" maxlength="120" placeholder="Client name (optional)"></label><label>Service offered<input id="pService" maxlength="240" placeholder="What service will you provide?" required></label><label>Client's need<textarea id="pNeed" maxlength="2000" rows="3" placeholder="Describe the client's goal or challenge" required></textarea></label><label>Relevant experience<textarea id="pProof" maxlength="2000" rows="2" placeholder="Relevant experience or proof (optional)"></textarea></label><button id="makeProposal" class="primary" type="button">Create proposal draft</button></div>
+        <label class="editor-label" for="proposalResult">Draft (editable)</label><textarea id="proposalResult" class="result" rows="12" maxlength="10000" hidden></textarea><div class="row action-row"><button id="saveProposal" class="secondary" type="button" hidden>Save draft</button><button id="copyProposal" class="secondary" type="button" hidden>Copy draft</button><span id="copyStatus" class="status" aria-live="polite"></span></div>
+        <h3 class="subheading">Saved drafts</h3><div id="proposalList" class="list"></div>
+      </section>
+      <section id="time" class="view">
+        <p class="eyebrow">FOCUS AND TRACK</p><h2>Time Tracker</h2>
+        <form id="timerForm" class="glass form"><label>Project or activity<input id="timerProject" maxlength="120" placeholder="Project name" required></label><div id="timerDisplay" class="timer-display">00:00:00</div><div class="form-row"><button id="timerStart" class="primary" type="button">Start</button><button id="timerPause" class="secondary" type="button" disabled>Pause</button><button id="timerStop" class="secondary" type="button" disabled>Stop &amp; save</button></div></form>
+        <div class="list-toolbar"><b>Tracked sessions</b><b id="trackedTotal" class="status">0 minutes</b></div><div id="timeList" class="list"></div>
+      </section>
+      <section id="invoices" class="view">
+        <p class="eyebrow">BILLING WORKSPACE</p><h2>Invoice Generator</h2>
+        <p class="notice">Enter and review invoice details. Tracked hours are editable. Print or save the approved invoice as PDF.</p>
+        <form id="invoiceForm" class="glass form">
+          <label>Client / bill-to name<input id="invoiceClient" maxlength="160" required></label><label>Client email<input id="invoiceEmail" type="email" maxlength="254"></label><label>Billing address<textarea id="invoiceAddress" rows="2" maxlength="1000"></textarea></label>
+          <div class="form-row"><label>Invoice number<input id="invoiceNumber" maxlength="60" required></label><label>Currency<select id="invoiceCurrency"><option>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option></select></label></div>
+          <div class="form-row"><label>Hourly rate<input id="invoiceRate" type="number" min="0" step="0.01" value="0" required></label><label>Issue date<input id="invoiceDate" type="date" required></label></div>
+          <div class="form-row"><label>Due date<input id="invoiceDue" type="date"></label><label>Tracked hours<input id="invoiceHours" type="number" min="0" step="0.01" value="0" required></label></div>
+          <small id="invoiceHoursHint" class="field-hint"></small><label>Work description<input id="invoiceDescription" maxlength="240" value="Professional services" required></label>
+          <label class="check-label"><input id="invoiceApproved" type="checkbox" required> I reviewed and approve these invoice details.</label><button class="primary">Create invoice preview</button>
+        </form>
+        <div id="invoicePreview" class="glass panel" hidden><div class="row"><b>Invoice ready to review</b><button id="printInvoice" class="primary" type="button">Print / Save as PDF</button></div><p id="invoiceSummary" class="summary"></p></div>
+      </section>
+    </div>
+  </div>
+  <dialog id="importDialog" class="dialog-backdrop" aria-labelledby="importTitle" aria-describedby="importSummary importWarning">
+    <div class="glass dialog-card"><h2 id="importTitle">Import workspace data?</h2><p id="importSummary" class="notice"></p><p id="importWarning" class="privacy-note">This replaces the current PWA workspace after confirmation. Export your current data first if you want a backup.</p><div class="form-row"><button id="cancelImport" class="secondary" type="button">Cancel</button><button id="confirmImport" class="primary" type="button">Import and replace</button></div></div>
+  </dialog>
+  <dialog id="editDialog" class="dialog-backdrop" aria-labelledby="editDialogTitle"><form id="editForm" class="glass form dialog-card"></form></dialog>
+  <p id="appStatus" class="app-status" role="status" aria-live="polite" hidden></p>
+  <footer>THE ULTIMATE WORKDESK <span>·</span> PWA · LOCAL STORAGE</footer>
+</main>
+<section id="invoicePrint" class="invoice-print" aria-label="Print invoice"></section>
+<script src="../shared/workspace-transfer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

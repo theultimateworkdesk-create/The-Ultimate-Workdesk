@@ -1,0 +1,12 @@
+:root {
+  color-scheme: light;
+  --workdesk-ink: #19364e;
+  --workdesk-blue: #3298ca;
+  --workdesk-blue-dark: #237ca8;
+  --workdesk-sky: #e4f5ff;
+  --workdesk-sky-light: #f4fbff;
+  --workdesk-border: #dcecf4;
+  --workdesk-muted: #7890a2;
+  --workdesk-glass: rgba(255, 255, 255, .82);
+  --workdesk-shadow: 0 8px 25px #5798b51a;
+}

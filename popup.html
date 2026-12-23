@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>The Ultimate Workdesk</title>
+  <link rel="stylesheet" href="shared/workdesk-theme.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -12,6 +13,11 @@
     <div><p class="eyebrow">YOUR PERSONAL WORKSPACE</p><h1>The Ultimate <span>Workdesk</span></h1></div>
     <div class="brand-mark" aria-label="Workdesk">UW</div>
   </header>
+  <section class="transfer-bar" aria-label="Workspace data transfer">
+    <button id="exportWorkspace" class="secondary" type="button">Export workspace</button>
+    <button id="chooseImport" class="secondary" type="button">Import workspace</button>
+    <input id="importFile" type="file" accept="application/json,.json" hidden>
+  </section>
   <section class="hero glass"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>Make today count.</h2><p>Plan clearly. Stay focused. Move forward.</p></div><div class="hero-orb" aria-hidden="true">✦</div></section>
   <nav class="tabs" aria-label="Workspace sections">
     <button class="tab active" data-view="home">Home</button><button class="tab" data-view="tasks">Tasks</button><button class="tab" data-view="planner">Planner</button><button class="tab" data-view="clients">Clients</button><button class="tab" data-view="leads">Leads</button><button class="tab" data-view="proposals">Proposals</button><button class="tab" data-view="time">Time</button><button class="tab" data-view="invoices">Invoices</button><button class="tab" data-view="capture">Capture</button>
@@ -36,10 +42,19 @@
   <section id="time" class="view"><p class="eyebrow">FOCUS AND TRACK</p><h2>Time Tracker</h2><form id="timerForm" class="glass form"><label>Project or activity<input id="timerProject" placeholder="Project name" maxlength="120" required></label><div class="timer-display" id="timerDisplay" aria-live="off">00:00:00</div><div class="form-row"><button id="timerStart" class="primary" type="button">Start</button><button id="timerPause" class="secondary" type="button" disabled>Pause</button><button id="timerStop" class="secondary" type="button" disabled>Stop & save</button></div></form><div class="list-toolbar"><b>Tracked sessions</b><b id="trackedTotal" class="status">0 minutes</b></div><div id="timeList" class="list"></div></section>
   <section id="invoices" class="view"><p class="eyebrow">BILLING WORKSPACE</p><h2>Invoice Generator</h2><p class="notice">Enter and review invoice details. Tracked hours are editable. The print view can be saved as PDF using Chrome's print dialog.</p><form id="invoiceForm" class="glass form"><label>Client / bill-to name<input id="invoiceClient" maxlength="160" required></label><label>Client email<input id="invoiceEmail" type="email" maxlength="254"></label><label>Billing address<textarea id="invoiceAddress" rows="2" maxlength="1000"></textarea></label><div class="form-row"><label>Invoice number<input id="invoiceNumber" maxlength="60" required></label><label>Currency<select id="invoiceCurrency"><option>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option></select></label></div><div class="form-row"><label>Hourly rate<input id="invoiceRate" type="number" min="0" step="0.01" value="0" required></label><label>Issue date<input id="invoiceDate" type="date" required></label></div><div class="form-row"><label>Due date<input id="invoiceDue" type="date"></label><label>Tracked hours<input id="invoiceHours" type="number" min="0" step="0.01" value="0" required></label></div><small id="invoiceHoursHint" class="field-hint">Completed tracked time is included; adjust hours before approval.</small><label>Work description<input id="invoiceDescription" maxlength="240" value="Professional services" required></label><label class="check-label"><input id="invoiceApproved" type="checkbox" required> I reviewed and approve these invoice details.</label><button class="primary">Create invoice preview</button></form><div id="invoicePreview" class="glass panel" hidden><div class="row"><b>Invoice ready to review</b><button id="printInvoice" class="primary" type="button">Open print view</button></div><p id="invoiceSummary" class="summary"></p></div></section>
   <section id="capture" class="view"><p class="eyebrow">USER-APPROVED PAGE CAPTURE</p><h2>Smart Search Capture</h2><p class="notice">Capture is user-triggered and depends on the active tab and page restrictions. Review and edit the details before saving; some browser pages do not allow capture.</p><div class="glass panel capture-actions"><button id="capturePage" class="primary" type="button">Review current page</button><button id="toggleReference" class="secondary" type="button">Show reference panel on this page</button></div><form id="captureForm" class="glass form" hidden><label>Page title<input id="captureTitle" maxlength="240" required></label><label>Page URL<input id="captureUrl" type="url" readonly></label><label>Notes / selected page text<textarea id="captureText" rows="6" maxlength="10000" placeholder="Review or edit the information to save"></textarea></label><button class="primary">Save reviewed capture</button></form><h3 class="subheading">Saved captures</h3><div id="captureList" class="list"></div></section>
+  <dialog id="importDialog" class="edit-dialog transfer-dialog">
+    <div class="glass form">
+      <h2>Import workspace data?</h2>
+      <p id="importSummary" class="notice"></p>
+      <p class="privacy-note">This replaces matching workdesk data after confirmation. Saved page captures and other extension-only data are kept.</p>
+      <div class="form-row"><button id="cancelImport" class="secondary" type="button">Cancel</button><button id="confirmImport" class="primary" type="button">Import and replace</button></div>
+    </div>
+  </dialog>
   <dialog id="editDialog" class="edit-dialog"><form id="editForm" class="glass form"></form></dialog>
   <p id="appStatus" class="app-status" role="status" aria-live="polite" hidden></p>
-  <footer>THE ULTIMATE WORKDESK <span>·</span> v1.0.0</footer>
+  <footer>THE ULTIMATE WORKDESK <span>·</span> v1.1.0 DEVELOPMENT</footer>
 </main>
+<script src="shared/workspace-transfer.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>

@@ -9,6 +9,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const popupSource = fs.readFileSync(path.join(root, 'popup.js'), 'utf8');
 const invoiceSource = fs.readFileSync(path.join(root, 'invoice.js'), 'utf8');
+const transferSource = fs.readFileSync(path.join(root, 'shared', 'workspace-transfer.js'), 'utf8');
 
 class FakeElement {
   constructor(id = '', dataset = {}) {
@@ -18,6 +19,7 @@ class FakeElement {
     this.textContent = '';
     this.innerHTML = '';
     this.hidden = false;
+    this.open = false;
     this.disabled = false;
     this.checked = false;
     this.style = {};
@@ -59,6 +61,7 @@ class FakeElement {
   select() { this.selected = true; }
   showModal() { this.open = true; }
   close() { this.open = false; }
+  click() { this.clicked = true; }
 
   matches(selector) {
     return selector === '[data-check]' && this.dataset.check !== undefined;
@@ -97,6 +100,9 @@ function createPopupHarness({
   const openedUrls = [];
   const clipboardWrites = [];
   const errors = [];
+  const downloads = [];
+  const exportBlobs = [];
+  const revokedUrls = [];
   let intervalId = 0;
   let timeoutId = 0;
   let uuid = 0;
@@ -132,6 +138,11 @@ function createPopupHarness({
 
   const document = {
     getElementById,
+    createElement(tagName) {
+      const element = new FakeElement(tagName);
+      element.click = () => downloads.push({ href: element.href, download: element.download });
+      return element;
+    },
     addEventListener(type, handler) {
       const listeners = documentHandlers.get(type) || [];
       listeners.push(handler);
@@ -154,6 +165,15 @@ function createPopupHarness({
     }
 
     static now() { return clock; }
+  }
+
+  class TestURL extends URL {
+    static createObjectURL(blob) {
+      exportBlobs.push(blob);
+      return 'blob:workdesk-export';
+    }
+
+    static revokeObjectURL(url) { revokedUrls.push(url); }
   }
 
   const chrome = {
@@ -192,9 +212,11 @@ function createPopupHarness({
       open: (...args) => openedUrls.push(args),
     },
     chrome,
+    Blob,
+    TextEncoder,
     navigator: { clipboard: { async writeText(value) { clipboardWrites.push(value); } } },
     Element: FakeElement,
-    URL,
+    URL: TestURL,
     Date: TestDate,
     FormData: class {
       constructor(form) { this.form = form; }
@@ -223,10 +245,13 @@ function createPopupHarness({
     chrome,
     clipboardWrites,
     document,
+    downloads,
     errors,
+    exportBlobs,
     getElementById,
     intervalHandlers: intervals,
     openedUrls,
+    revokedUrls,
     scriptCalls,
     stored,
     tabs,
@@ -238,6 +263,7 @@ function createPopupHarness({
     setActiveUrl(url) { activeTabUrl = url; },
     advance(milliseconds) { clock += milliseconds; },
     async start() {
+      vm.runInContext(transferSource, context);
       vm.runInContext(popupSource, context);
       await this.settle();
     },
@@ -489,4 +515,92 @@ test('workspace read failures disable mutations to protect existing data', async
   await app.triggerForm('taskForm');
   assert.deepEqual(app.stored.workdesk, {});
   assert.match(app.getElementById('appStatus').textContent, /Changes are disabled to protect your existing workspace/);
+});
+
+test('extension export downloads portable workspace data without page captures', async () => {
+  const app = createPopupHarness({
+    workspace: {
+      tasks: [{ id: 'task-1', name: 'Existing task' }],
+      captures: [{ id: 'capture-1', title: 'Extension-only capture' }],
+    },
+  });
+  await app.start();
+  await app.triggerNode('exportWorkspace');
+
+  assert.equal(app.downloads.length, 1);
+  assert.match(app.downloads[0].download, /^workdesk-export-/);
+  assert.deepEqual(app.revokedUrls, ['blob:workdesk-export']);
+  const exported = JSON.parse(await app.exportBlobs[0].text());
+  assert.equal(exported.workspace.tasks[0].name, 'Existing task');
+  assert.equal(Object.hasOwn(exported.workspace, 'captures'), false);
+  assert.match(app.getElementById('appStatus').textContent, /Page captures/);
+});
+
+test('extension import previews before confirmation and preserves extension-only data', async () => {
+  const app = createPopupHarness({
+    workspace: {
+      tasks: [{ id: 'old-task', name: 'Existing task' }],
+      captures: [{ id: 'capture-1', title: 'Keep this capture' }],
+      extensionPreference: { enabled: true },
+    },
+  });
+  await app.start();
+  const incoming = require('../shared/workspace-transfer.js').createExport({
+    tasks: [{ id: 'new-task', name: 'Imported task' }],
+    plans: [],
+    clients: [],
+    leads: [],
+    proposals: [],
+    timeEntries: [],
+    timer: null,
+    invoiceDraft: null,
+  });
+  const importFile = app.getElementById('importFile');
+  await importFile.trigger('change', {
+    currentTarget: Object.assign(importFile, { files: [{ async text() { return JSON.stringify(incoming); } }] }),
+  });
+
+  assert.equal(app.getElementById('importDialog').open, true);
+  assert.deepEqual(app.stored.workdesk.tasks, [{ id: 'old-task', name: 'Existing task' }], 'preview must not write data');
+  assert.match(app.getElementById('importSummary').textContent, /1 tasks/);
+
+  await app.triggerNode('confirmImport');
+  assert.deepEqual(app.stored.workdesk.tasks, [{ id: 'new-task', name: 'Imported task' }]);
+  assert.deepEqual(app.stored.workdesk.captures, [{ id: 'capture-1', title: 'Keep this capture' }]);
+  assert.deepEqual(app.stored.workdesk.extensionPreference, { enabled: true });
+  assert.equal(app.getElementById('importDialog').open, false);
+  assert.match(app.getElementById('appStatus').textContent, /Extension-only data was kept/);
+});
+
+test('invalid extension import and failed writes do not replace existing data', async () => {
+  const workspace = { tasks: [{ id: 'old-task', name: 'Keep existing task' }] };
+  const invalidApp = createPopupHarness({ workspace });
+  await invalidApp.start();
+  const invalidFile = invalidApp.getElementById('importFile');
+  await invalidFile.trigger('change', {
+    currentTarget: Object.assign(invalidFile, { files: [{ async text() { return '{"schemaVersion":99}'; } }] }),
+  });
+  assert.equal(invalidApp.getElementById('importDialog').open, false);
+  assert.deepEqual(invalidApp.stored.workdesk.tasks, workspace.tasks);
+  assert.match(invalidApp.getElementById('appStatus').textContent, /not a supported Workdesk workspace export/);
+
+  const failedApp = createPopupHarness({ workspace, failWrites: true });
+  await failedApp.start();
+  const transferData = require('../shared/workspace-transfer.js').createExport({
+    tasks: [{ id: 'new-task', name: 'Must not save' }],
+    plans: [],
+    clients: [],
+    leads: [],
+    proposals: [],
+    timeEntries: [],
+    timer: null,
+    invoiceDraft: null,
+  });
+  const fileInput = failedApp.getElementById('importFile');
+  await fileInput.trigger('change', {
+    currentTarget: Object.assign(fileInput, { files: [{ async text() { return JSON.stringify(transferData); } }] }),
+  });
+  await failedApp.triggerNode('confirmImport');
+  assert.deepEqual(failedApp.stored.workdesk.tasks, workspace.tasks);
+  assert.match(failedApp.getElementById('appStatus').textContent, /previous data has been restored/);
 });
