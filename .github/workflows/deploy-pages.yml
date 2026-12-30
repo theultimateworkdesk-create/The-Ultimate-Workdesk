@@ -1,4 +1,4 @@
-name: Deploy Workdesk PWA to GitHub Pages
+name: Deploy The Ultimate Workdesk Hub to GitHub Pages
 
 on:
   workflow_dispatch:
@@ -23,12 +23,12 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Prepare PWA-only site
+      - name: Prepare official hub site
         run: |
           mkdir -p _site/pwa _site/shared
           cp -R pwa/. _site/pwa/
           cp shared/workspace-transfer.js shared/workdesk-theme.css _site/shared/
-          printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./pwa/"><title>The Ultimate Workdesk</title><a href="./pwa/">Open The Ultimate Workdesk</a></html>' > _site/index.html
+          cp index.html hub.css TUW-v1.1.0.zip _site/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

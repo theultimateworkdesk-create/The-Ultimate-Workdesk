@@ -1,64 +1,41 @@
-The Ultimate Workdesk v0.3.0
+# The Ultimate Workdesk
 
-Your All-in-One Work Management Workspace
+A free, local-first Chrome extension for organizing everyday work. It uses a white-and-sky-blue interface and stores workspace records in the current browser profile.
 
-The Ultimate Workdesk is a modern productivity workspace designed to help independent professionals organize daily tasks, manage clients, track business opportunities, and streamline their workflow.
+The repository includes a separate installable PWA and the full-featured Chrome extension source.
 
-Featuring a clean white and sky-blue glass-style interface.
+## Features
 
-Features
+- Dashboard with task progress, upcoming tasks, saved-record counts, and tracked time
+- Task creation, editing, completion, deletion, priorities, due dates, and filters
+- Daily planning with editable dates and times
+- Client records with email, notes, and follow-up dates
+- Manually saved and editable leads
+- Editable, locally saved proposal drafts
+- Start, pause, and stop time tracking with saved session history
+- Editable invoices populated with tracked hours and print-ready PDF output
+- User-triggered page capture for supported browser tabs
+- Optional floating reference panel
 
-- Unified Dashboard
-- Task Manager
-- Daily Planner
-- Client CRM
-- Lead Tracker
-- Proposal Assistant
-- Job Opportunity Tracker
-- Local Data Storage
+## PWA
 
-Upcoming Features
+The PWA is available in [`pwa/`](./pwa/) and is included in the GitHub Pages deployment.
 
-- Automated Lead Collection
-- Opportunity Monitoring
-- AI-Powered Proposal Generation
-- Automated Notifications
-- AI-Based Trust Scoring
+It stores data in IndexedDB and can be installed through Chrome's native install option. PWA and extension workspaces do not sync automatically; use Export and Import to transfer a reviewable JSON backup.
 
-These integrations are planned for future versions and are not currently active.
+## Chrome extension
 
-Installation
+The extension source at the repository root uses Manifest V3. It stores workspace records in `chrome.storage.local` and has no account, backend, paid API, or cloud sync.
 
-1. Download the extension package.
-2. Extract the ZIP file.
-3. Open Google Chrome.
-4. Visit "chrome://extensions".
-5. Enable Developer Mode.
-6. Select Load unpacked.
-7. Choose the extracted extension folder.
+1. Use the latest 1.1.0 package linked from the official hub.
+2. Extract the ZIP.
+3. Open `chrome://extensions`.
+4. Enable Developer mode.
+5. Choose Load unpacked.
+6. Select the extracted folder containing `manifest.json`.
 
-Compatibility
+Chrome for Android does not directly support installing Chrome extensions.
 
-Designed for desktop Google Chrome.
+## GitHub Pages
 
-Chrome for Android does not directly support extensions through its standard browser.
-
-Technology
-
-- HTML
-- CSS
-- JavaScript
-- Chrome Extensions Manifest V3
-- Chrome Storage API
-
-Project Status
-
-Version: 0.3.0
-
-Status: Development Prototype
-
----
-
-The Ultimate Workdesk
-
-One Workspace. Better Organization. Smarter Productivity.
+The official hub is deployed from the repository root through the manual GitHub Actions Pages workflow. The PWA remains available at `/pwa/`.
