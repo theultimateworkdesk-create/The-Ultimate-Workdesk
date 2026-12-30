@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Workdesk Invoice</title>
+  <link rel="stylesheet" href="invoice.css">
+</head>
+<body>
+  <main class="sheet">
+    <header class="invoice-header">
+      <div><p class="eyebrow">THE ULTIMATE WORKDESK</p><h1>INVOICE</h1></div>
+      <div class="brand-mark" aria-label="Workdesk">UW</div>
+    </header>
+    <p id="invoiceStatus" role="status" class="status">Loading approved invoice...</p>
+    <section id="invoiceContent" hidden>
+      <div class="meta"><div><span>Invoice number</span><strong id="number"></strong></div><div><span>Issue date</span><strong id="date"></strong></div><div><span>Due date</span><strong id="dueDate"></strong></div></div>
+      <div class="bill-to"><span>BILL TO</span><strong id="client"></strong><p id="email"></p><p id="address"></p></div>
+      <table><thead><tr><th>Description</th><th>Hours</th><th>Rate</th><th class="amount">Amount</th></tr></thead><tbody><tr><td id="description"></td><td id="hours"></td><td id="rate"></td><td id="amount" class="amount"></td></tr></tbody></table>
+      <div class="total"><span>Total due</span><strong id="total"></strong></div>
+      <p class="thanks">Thank you for your business.</p>
+    </section>
+    <button id="printButton" type="button" hidden>Print / Save as PDF</button>
+  </main>
+  <script src="invoice.js"></script>
+</body>
+</html>

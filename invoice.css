@@ -1,0 +1,26 @@
+:root{color-scheme:light;font-family:Arial,Helvetica,sans-serif;color:#19364e;background:#f2f8fb}
+*{box-sizing:border-box}
+body{margin:0;padding:36px 16px}
+.sheet{max-width:760px;min-height:820px;margin:0 auto;padding:54px;background:#fff;box-shadow:0 10px 40px #19364e16;border:1px solid #e0edf3}
+.invoice-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:24px;border-bottom:3px solid #68bce2}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:1.6px;color:#75a9c5}
+h1{font-size:30px;letter-spacing:2px;margin:8px 0 0}
+.brand-mark{display:grid;place-items:center;width:50px;height:50px;border:1px solid #d9f0fc;border-radius:16px;background:linear-gradient(145deg,#fff,#dff4ff);color:#278bb9;font-size:15px;font-weight:900}
+.status{padding:18px 0;color:#62839a;font-size:14px}
+.meta{display:flex;gap:40px;padding:27px 0}
+.meta div{display:grid;gap:7px}
+.meta span,.bill-to>span{font-size:10px;font-weight:700;letter-spacing:1px;color:#75a9c5;text-transform:uppercase}
+.meta strong{font-size:13px}
+.bill-to{display:grid;gap:7px;margin:9px 0 36px}
+.bill-to strong{font-size:16px}
+.bill-to p{margin:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:13px 10px;background:#eaf7fd;color:#347fa7}
+td{padding:17px 10px;border-bottom:1px solid #e5eef3;vertical-align:top}
+.amount{text-align:right}
+.total{display:flex;justify-content:flex-end;align-items:baseline;gap:24px;margin:24px 0;font-size:14px}
+.total strong{font-size:22px;color:#278bb9}
+.thanks{margin-top:70px;color:#7890a2;font-size:13px}
+button{display:block;margin:30px auto 0;padding:12px 20px;border:0;border-radius:9px;background:#4ba8d8;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+@media(max-width:600px){.sheet{padding:28px 20px}.meta{gap:15px;justify-content:space-between}.meta strong{font-size:11px}}
+@media print{ :root{background:#fff}body{padding:0}.sheet{max-width:none;min-height:0;margin:0;padding:20mm 16mm;border:0;box-shadow:none}.status,button{display:none!important}.thanks{margin-top:50px} }
