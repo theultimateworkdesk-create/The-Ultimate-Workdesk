@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const uid = () => globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 const STORAGE_KEY = 'workdesk';
-const COLLECTIONS = ['tasks', 'plans', 'clients', 'leads', 'proposals', 'timeEntries', 'captures'];
+const COLLECTIONS = ['tasks', 'plans', 'clients', 'leads', 'jobs', 'proposals', 'timeEntries', 'captures'];
 const COLLECTION_LABEL_FIELDS = { timeEntries: 'project', captures: 'title' };
 const db = Object.fromEntries(COLLECTIONS.map(key => [key, []]));
 db.timer = null;
@@ -102,6 +102,7 @@ function render() {
   $('planList').innerHTML = [...db.plans].sort(byDateTime).map(plan => item(plan.name, [plan.date, plan.time].filter(Boolean).join(' · '), plan.id, 'plans')).join('') || '<p class="empty">No planned activities yet.</p>';
   $('clientList').innerHTML = db.clients.map(client => item(client.name, [client.email, client.note, client.followUp ? `Follow up ${client.followUp}` : ''].filter(Boolean).join(' · '), client.id, 'clients')).join('') || '<p class="empty">No clients saved yet.</p>';
   $('leadList').innerHTML = db.leads.map(lead => item(lead.name, [lead.source, lead.contact].filter(Boolean).join(' · '), lead.id, 'leads')).join('') || '<p class="empty">No leads saved yet.</p>';
+  $('jobList').innerHTML = db.jobs.map(job => item(job.name, [job.source, job.url].filter(Boolean).join(' · '), job.id, 'jobs')).join('') || '<p class="empty">No opportunities saved yet.</p>';
   $('proposalList').innerHTML = [...db.proposals].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).map(proposal => `<article class="item"><div class="item-copy"><b>${esc(proposal.name)}</b><small>${esc(proposal.updatedAt ? `Updated ${new Date(proposal.updatedAt).toLocaleDateString()}` : 'Saved draft')}</small></div><button type="button" class="edit" data-proposal-open="${esc(proposal.id)}">Edit</button><button type="button" class="secondary compact" data-proposal-copy="${esc(proposal.id)}">Copy</button><button type="button" class="delete" data-del-type="proposals" data-del-id="${esc(proposal.id)}" aria-label="Delete proposal draft">×</button></article>`).join('') || '<p class="empty">No proposal drafts saved yet.</p>';
   $('timeList').innerHTML = [...db.timeEntries].sort((a, b) => (b.stoppedAt || '').localeCompare(a.stoppedAt || '')).map(entry => item(entry.project, `${formatDuration(entry.durationMs)} · ${entry.stoppedAt ? new Date(entry.stoppedAt).toLocaleString() : ''}`, entry.id, 'timeEntries', false, false, false)).join('') || '<p class="empty">Completed tracked sessions will appear here.</p>';
   $('trackedTotal').textContent = `${Math.floor(totalTrackedMilliseconds() / 60000)} minutes`;
@@ -142,6 +143,7 @@ bindAdd('taskForm', 'tasks', () => ({ id: uid(), name: $('taskName').value.trim(
 bindAdd('planForm', 'plans', () => ({ id: uid(), name: $('planName').value.trim(), date: $('planDate').value, time: $('planTime').value }));
 bindAdd('clientForm', 'clients', () => ({ id: uid(), name: $('clientName').value.trim(), email: $('clientEmail').value.trim(), note: $('clientNote').value.trim(), followUp: $('clientFollowUp').value }));
 bindAdd('leadForm', 'leads', () => ({ id: uid(), name: $('leadName').value.trim(), source: $('leadSource').value.trim(), contact: $('leadContact').value.trim() }));
+bindAdd('jobForm', 'jobs', () => ({ id: uid(), name: $('jobName').value.trim(), source: $('jobSource').value.trim(), url: $('jobUrl').value.trim() }));
 document.addEventListener('change', async event => {
   if (!event.target.matches('[data-check]')) return;
   const taskId = event.target.dataset.check;
@@ -216,6 +218,11 @@ const editableFields = {
     { key: 'source', label: 'Source', type: 'text', maxLength: 240 },
     { key: 'contact', label: 'Contact', type: 'text', maxLength: 254 },
   ],
+  jobs: [
+    { key: 'name', label: 'Opportunity title', type: 'text', required: true, maxLength: 140 },
+    { key: 'source', label: 'Source', type: 'text', maxLength: 240 },
+    { key: 'url', label: 'Post URL', type: 'url', maxLength: 2048 },
+  ],
 };
 
 function openEditDialog(type, id) {
@@ -225,7 +232,8 @@ function openEditDialog(type, id) {
   const form = $('editForm');
   form.dataset.type = type;
   form.dataset.id = id;
-  form.innerHTML = `<h2>Edit ${type === 'tasks' ? 'task' : type === 'plans' ? 'planned activity' : type === 'clients' ? 'client' : 'lead'}</h2>${fields.map(field => {
+  const recordLabel = { tasks: 'task', plans: 'planned activity', clients: 'client', leads: 'lead', jobs: 'opportunity' }[type];
+  form.innerHTML = `<h2>Edit ${recordLabel}</h2>${fields.map(field => {
     const value = esc(record[field.key] || '');
     if (field.type === 'select') {
       return `<label>${field.label}<select name="${field.key}">${field.options.map(option => `<option ${record[field.key] === option ? 'selected' : ''}>${option}</option>`).join('')}</select></label>`;
@@ -520,6 +528,7 @@ $('importFile').addEventListener('change', async event => {
     const counts = WorkdeskTransfer.WORKSPACE_KEYS.map(key => {
       const value = pendingImport.workspace[key];
       if (Array.isArray(value)) return `${value.length} ${key}`;
+      if (key === 'jobs') return 'Job Radar data not included';
       return key === 'timer'
         ? (value ? 'an active timer' : 'no active timer')
         : (value ? 'an invoice draft' : 'no invoice draft');
@@ -558,18 +567,14 @@ async function loadWorkspace() {
     const stored = await chrome.storage.local.get(STORAGE_KEY);
     const workspace = stored?.[STORAGE_KEY];
     if (workspace && typeof workspace === 'object' && !Array.isArray(workspace)) {
-      const hadObsoleteCollection = Object.hasOwn(workspace, 'jobs');
-      const currentWorkspace = { ...workspace };
-      delete currentWorkspace.jobs;
       for (const key of COLLECTIONS) {
-        const value = currentWorkspace[key];
+        const value = workspace[key];
         const labelField = COLLECTION_LABEL_FIELDS[key] || 'name';
         db[key] = Array.isArray(value) ? value.filter(record => record && typeof record === 'object' && record.id && typeof record[labelField] === 'string') : [];
       }
-      db.timer = currentWorkspace.timer && typeof currentWorkspace.timer === 'object' ? currentWorkspace.timer : null;
-      db.invoiceDraft = currentWorkspace.invoiceDraft && typeof currentWorkspace.invoiceDraft === 'object' ? currentWorkspace.invoiceDraft : null;
-      workspaceExtras = Object.fromEntries(Object.entries(currentWorkspace).filter(([key]) => ![...COLLECTIONS, 'timer', 'invoiceDraft'].includes(key)));
-      if (hadObsoleteCollection) await chrome.storage.local.set({ [STORAGE_KEY]: currentWorkspace });
+      db.timer = workspace.timer && typeof workspace.timer === 'object' ? workspace.timer : null;
+      db.invoiceDraft = workspace.invoiceDraft && typeof workspace.invoiceDraft === 'object' ? workspace.invoiceDraft : null;
+      workspaceExtras = Object.fromEntries(Object.entries(workspace).filter(([key]) => ![...COLLECTIONS, 'timer', 'invoiceDraft'].includes(key)));
     }
     workspaceLoaded = true;
   } catch (error) {

@@ -534,6 +534,7 @@
       const counts = WorkdeskTransfer.WORKSPACE_KEYS.map(key => {
         const value = pendingImport.workspace[key];
         if (Array.isArray(value)) return `${value.length} ${key}`;
+        if (key === 'jobs') return 'Job Radar data not included';
         return key === 'timer' ? (value ? 'an active timer' : 'no active timer') : (value ? 'an invoice draft' : 'no invoice draft');
       });
       $('importSummary').textContent = `The file contains ${counts.join(', ')}.`;

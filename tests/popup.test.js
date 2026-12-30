@@ -97,6 +97,7 @@ function createPopupHarness({
   const intervals = new Map();
   const timeoutHandlers = new Map();
   const scriptCalls = [];
+  const storageWrites = [];
   const openedUrls = [];
   const clipboardWrites = [];
   const errors = [];
@@ -122,7 +123,7 @@ function createPopupHarness({
   getElementById('invoiceHours').value = '0';
   getElementById('invoiceDescription').value = 'Professional services';
 
-  const views = ['home', 'tasks', 'planner', 'clients', 'leads', 'proposals', 'time', 'invoices', 'capture']
+  const views = ['home', 'tasks', 'planner', 'clients', 'leads', 'jobs', 'proposals', 'time', 'invoices', 'capture']
     .map(name => {
       const element = getElementById(name);
       element.classList.add('view');
@@ -186,7 +187,9 @@ function createPopupHarness({
         },
         async set(values) {
           if (failWrites) throw new Error('storage unavailable');
-          Object.assign(stored, clone(values));
+          const snapshot = clone(values);
+          storageWrites.push(snapshot);
+          Object.assign(stored, snapshot);
         },
       },
     },
@@ -253,6 +256,7 @@ function createPopupHarness({
     openedUrls,
     revokedUrls,
     scriptCalls,
+    storageWrites,
     stored,
     tabs,
     triggerDocument: async (type, event) => {
@@ -484,17 +488,54 @@ test('capture reviews only supported URLs, saves edited data, and requests decla
   assert.ok(manifest.permissions.includes('scripting'));
 });
 
-test('obsolete workspace collection is removed while other saved data is preserved', async () => {
+test('Job Radar records survive startup, other workspace writes, and reopening', async () => {
+  const savedJobs = [{ id: 'job-1', name: 'Research role', source: 'Company site', url: 'https://example.test/jobs/1' }];
   const workspace = {
-    jobs: [{ id: 'legacy-record', name: 'Old record' }],
+    jobs: savedJobs,
     tasks: [{ id: 'task-1', name: 'Keep this task' }],
     legacyData: { preserved: true },
   };
   const app = createPopupHarness({ workspace });
   await app.start();
-  assert.equal(Object.hasOwn(app.stored.workdesk, 'jobs'), false);
+  assert.deepEqual(app.storageWrites, [], 'loading an existing workspace must not rewrite storage');
+  assert.deepEqual(app.stored.workdesk.jobs, savedJobs);
   assert.deepEqual(app.stored.workdesk.tasks, workspace.tasks);
   assert.deepEqual(app.stored.workdesk.legacyData, workspace.legacyData);
+  assert.match(app.getElementById('jobList').innerHTML, /Research role/);
+
+  app.getElementById('taskName').value = 'Another task';
+  await app.triggerForm('taskForm');
+  assert.deepEqual(app.stored.workdesk.jobs, savedJobs);
+
+  const reopened = createPopupHarness({ workspace: app.stored.workdesk });
+  await reopened.start();
+  assert.deepEqual(reopened.stored.workdesk.jobs, savedJobs);
+  assert.match(reopened.getElementById('jobList').innerHTML, /Research role/);
+});
+
+test('Job Radar can add and edit saved opportunities', async () => {
+  const app = createPopupHarness();
+  await app.start();
+
+  app.getElementById('jobName').value = 'Product designer';
+  app.getElementById('jobSource').value = 'Referral';
+  app.getElementById('jobUrl').value = 'https://example.test/jobs/designer';
+  await app.triggerForm('jobForm');
+  const [job] = app.stored.workdesk.jobs;
+  assert.equal(job.name, 'Product designer');
+  assert.equal(job.source, 'Referral');
+  assert.match(app.getElementById('jobList').innerHTML, /Product designer/);
+
+  await app.triggerDocument('click', { target: new FakeElement('', { editType: 'jobs', editId: job.id }) });
+  app.getElementById('editForm').values = {
+    name: 'Senior product designer',
+    source: 'Company site',
+    url: 'https://example.test/jobs/senior-designer',
+  };
+  await app.triggerForm('editForm');
+  assert.equal(app.stored.workdesk.jobs[0].name, 'Senior product designer');
+  assert.equal(app.stored.workdesk.jobs[0].source, 'Company site');
+  assert.equal(app.stored.workdesk.jobs[0].url, 'https://example.test/jobs/senior-designer');
 });
 
 test('workspace write failures roll back records and show an error', async () => {
@@ -521,6 +562,7 @@ test('extension export downloads portable workspace data without page captures',
   const app = createPopupHarness({
     workspace: {
       tasks: [{ id: 'task-1', name: 'Existing task' }],
+      jobs: [{ id: 'job-1', name: 'Existing opportunity', source: 'Referral' }],
       captures: [{ id: 'capture-1', title: 'Extension-only capture' }],
     },
   });
@@ -532,6 +574,7 @@ test('extension export downloads portable workspace data without page captures',
   assert.deepEqual(app.revokedUrls, ['blob:workdesk-export']);
   const exported = JSON.parse(await app.exportBlobs[0].text());
   assert.equal(exported.workspace.tasks[0].name, 'Existing task');
+  assert.equal(exported.workspace.jobs[0].name, 'Existing opportunity');
   assert.equal(Object.hasOwn(exported.workspace, 'captures'), false);
   assert.match(app.getElementById('appStatus').textContent, /Page captures/);
 });
@@ -540,6 +583,7 @@ test('extension import previews before confirmation and preserves extension-only
   const app = createPopupHarness({
     workspace: {
       tasks: [{ id: 'old-task', name: 'Existing task' }],
+      jobs: [{ id: 'old-job', name: 'Existing opportunity' }],
       captures: [{ id: 'capture-1', title: 'Keep this capture' }],
       extensionPreference: { enabled: true },
     },
@@ -550,6 +594,7 @@ test('extension import previews before confirmation and preserves extension-only
     plans: [],
     clients: [],
     leads: [],
+    jobs: [{ id: 'new-job', name: 'Imported opportunity', source: 'Company site' }],
     proposals: [],
     timeEntries: [],
     timer: null,
@@ -562,14 +607,33 @@ test('extension import previews before confirmation and preserves extension-only
 
   assert.equal(app.getElementById('importDialog').open, true);
   assert.deepEqual(app.stored.workdesk.tasks, [{ id: 'old-task', name: 'Existing task' }], 'preview must not write data');
+  assert.deepEqual(app.stored.workdesk.jobs, [{ id: 'old-job', name: 'Existing opportunity' }], 'preview must not replace saved jobs');
   assert.match(app.getElementById('importSummary').textContent, /1 tasks/);
 
   await app.triggerNode('confirmImport');
   assert.deepEqual(app.stored.workdesk.tasks, [{ id: 'new-task', name: 'Imported task' }]);
+  assert.deepEqual(app.stored.workdesk.jobs, [{ id: 'new-job', name: 'Imported opportunity', source: 'Company site' }]);
   assert.deepEqual(app.stored.workdesk.captures, [{ id: 'capture-1', title: 'Keep this capture' }]);
   assert.deepEqual(app.stored.workdesk.extensionPreference, { enabled: true });
   assert.equal(app.getElementById('importDialog').open, false);
   assert.match(app.getElementById('appStatus').textContent, /Extension-only data was kept/);
+});
+
+test('importing a workspace without Job Radar data keeps existing saved jobs', async () => {
+  const savedJobs = [{ id: 'saved-job', name: 'Keep this opportunity', source: 'Referral' }];
+  const app = createPopupHarness({ workspace: { jobs: savedJobs } });
+  await app.start();
+  const incoming = require('../shared/workspace-transfer.js').createExport({
+    tasks: [], plans: [], clients: [], leads: [], proposals: [], timeEntries: [], timer: null, invoiceDraft: null,
+  });
+  const importFile = app.getElementById('importFile');
+  await importFile.trigger('change', {
+    currentTarget: Object.assign(importFile, { files: [{ async text() { return JSON.stringify(incoming); } }] }),
+  });
+
+  assert.match(app.getElementById('importSummary').textContent, /Job Radar data not included/);
+  await app.triggerNode('confirmImport');
+  assert.deepEqual(app.stored.workdesk.jobs, savedJobs);
 });
 
 test('invalid extension import and failed writes do not replace existing data', async () => {

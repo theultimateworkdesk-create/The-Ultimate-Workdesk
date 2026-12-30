@@ -490,6 +490,7 @@ test('PWA import previews before replacement, then exports the imported workspac
   await app.start();
   const imported = transfer.createExport({
     tasks: [{ id: 'new-task', name: 'New task' }],
+    jobs: [{ id: 'new-job', name: 'Imported opportunity', source: 'Referral' }],
     plans: [], clients: [], leads: [], proposals: [], timeEntries: [], timer: null, invoiceDraft: null,
   });
   const fileInput = app.getElementById('importFile');
@@ -500,13 +501,15 @@ test('PWA import previews before replacement, then exports the imported workspac
   assert.equal(app.records.get('current').tasks[0].name, 'Old task');
   await app.triggerNode('confirmImport');
   assert.equal(app.records.get('current').tasks[0].name, 'New task');
+  assert.deepEqual(app.records.get('current').jobs, imported.workspace.jobs);
   assert.equal(app.getElementById('importDialog').open, false);
 
   await app.triggerNode('exportWorkspace');
   assert.equal(app.downloads.length, 1);
   const exported = JSON.parse(await app.exportBlobs[0].text());
   assert.equal(exported.workspace.tasks[0].name, 'New task');
-  assert.equal(exported.schemaVersion, 1);
+  assert.deepEqual(exported.workspace.jobs, imported.workspace.jobs);
+  assert.equal(exported.schemaVersion, 2);
 });
 
 test('PWA disables writes after IndexedDB read failure and restores state after write failure', async () => {
@@ -580,11 +583,14 @@ test('service worker precaches the local app shell and serves cached navigation 
   assert.deepEqual(await navigation, { asset: './index.html' });
 });
 
-test('Pages deployment is manual and stages only the PWA with shared runtime files', () => {
+test('Pages deployment is manual, restricted to main, and stages the hub and PWA', () => {
   const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'deploy-pages.yml'), 'utf8');
   assert.match(workflow, /workflow_dispatch:/);
   assert.doesNotMatch(workflow, /^\s+push:/m);
+  assert.match(workflow, /if: github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /ref: main/);
   assert.match(workflow, /cp -R pwa\/\. _site\/pwa\//);
   assert.match(workflow, /cp shared\/workspace-transfer\.js shared\/workdesk-theme\.css _site\/shared\//);
+  assert.match(workflow, /cp index\.html hub\.css TUW-v1\.1\.0\.zip _site\//);
   assert.match(workflow, /actions\/deploy-pages@v4/);
 });

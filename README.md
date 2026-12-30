@@ -11,6 +11,7 @@ The repository includes a separate installable PWA and the full-featured Chrome 
 - Daily planning with editable dates and times
 - Client records with email, notes, and follow-up dates
 - Manually saved and editable leads
+- Job Radar for manually saved opportunities, sources, and links
 - Editable, locally saved proposal drafts
 - Start, pause, and stop time tracking with saved session history
 - Editable invoices populated with tracked hours and print-ready PDF output
@@ -38,4 +39,4 @@ Chrome for Android does not directly support installing Chrome extensions.
 
 ## GitHub Pages
 
-The official hub is deployed from the repository root through the manual GitHub Actions Pages workflow. The PWA remains available at `/pwa/`.
+The official hub is deployed from the repository root through the manual GitHub Actions Pages workflow. Start the workflow from `main`; the workflow checks out and deploys `main` only. The PWA remains available at `/pwa/`.

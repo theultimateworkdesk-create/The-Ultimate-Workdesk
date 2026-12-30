@@ -2,13 +2,14 @@
   'use strict';
 
   const FORMAT = 'the-ultimate-workdesk-workspace';
-  const SCHEMA_VERSION = 1;
+  const SCHEMA_VERSION = 2;
   const MAX_TRANSFER_BYTES = 10 * 1024 * 1024;
   const COLLECTIONS = {
     tasks: 'name',
     plans: 'name',
     clients: 'name',
     leads: 'name',
+    jobs: 'name',
     proposals: 'name',
     timeEntries: 'project',
   };
@@ -50,13 +51,15 @@
     }
   }
 
-  function validateWorkspace(workspace) {
+  function validateWorkspace(workspace, { allowMissingJobs = false } = {}) {
     if (!isRecord(workspace)) fail('Workspace data must be an object.');
 
     for (const key of WORKSPACE_KEYS) {
+      if (key === 'jobs' && allowMissingJobs && !Object.hasOwn(workspace, key)) continue;
       if (!Object.hasOwn(workspace, key)) fail(`Workspace data is missing ${key}.`);
     }
     for (const key of Object.keys(COLLECTIONS)) {
+      if (key === 'jobs' && allowMissingJobs && !Object.hasOwn(workspace, key)) continue;
       const records = workspace[key];
       if (!Array.isArray(records)) fail(`${key} must be a list.`);
       const ids = new Set();
@@ -101,16 +104,18 @@
   }
 
   function portableWorkspace(workspace) {
-    validateWorkspace(workspace);
+    const includesJobs = isRecord(workspace) && Object.hasOwn(workspace, 'jobs');
+    validateWorkspace(workspace, { allowMissingJobs: !includesJobs });
+    const keys = includesJobs ? WORKSPACE_KEYS : WORKSPACE_KEYS.filter(key => key !== 'jobs');
     return JSON.parse(JSON.stringify(
-      Object.fromEntries(WORKSPACE_KEYS.map(key => [key, workspace[key]])),
+      Object.fromEntries(keys.map(key => [key, workspace[key]])),
     ));
   }
 
   function validateEnvelope(envelope) {
     if (!isRecord(envelope)
       || envelope.format !== FORMAT
-      || envelope.schemaVersion !== SCHEMA_VERSION) {
+      || ![1, SCHEMA_VERSION].includes(envelope.schemaVersion)) {
       fail('This file is not a supported Workdesk workspace export.');
     }
     if (Object.keys(envelope).some(key => !['format', 'schemaVersion', 'exportedAt', 'workspace'].includes(key))) {
@@ -118,7 +123,7 @@
     }
     assertTimestamp(envelope.exportedAt, 'Export timestamp');
     assertJsonSafe(envelope.workspace, 'workspace');
-    validateWorkspace(envelope.workspace);
+    validateWorkspace(envelope.workspace, { allowMissingJobs: !Object.hasOwn(envelope.workspace, 'jobs') });
   }
 
   function createExport(workspace, exportedAt = new Date().toISOString()) {
@@ -157,7 +162,11 @@
     validateEnvelope(envelope);
     if (!isRecord(currentWorkspace)) fail('Current workspace data must be an object.');
     const currentCopy = JSON.parse(JSON.stringify(currentWorkspace));
-    return { ...currentCopy, ...portableWorkspace(envelope.workspace) };
+    const incoming = portableWorkspace(envelope.workspace);
+    if (!Object.hasOwn(envelope.workspace, 'jobs') && Array.isArray(currentCopy.jobs)) {
+      incoming.jobs = currentCopy.jobs;
+    }
+    return { ...currentCopy, ...incoming };
   }
 
   const api = Object.freeze({

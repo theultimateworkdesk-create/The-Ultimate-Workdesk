@@ -10,6 +10,7 @@ function sampleWorkspace() {
     plans: [{ id: 'plan-1', name: 'Plan day', date: '2026-12-22', time: '09:00' }],
     clients: [{ id: 'client-1', name: 'Acme', email: 'team@acme.test' }],
     leads: [{ id: 'lead-1', name: 'Northwind', source: 'Referral' }],
+    jobs: [{ id: 'job-1', name: 'Research role', source: 'Company site', url: 'https://example.test/jobs/1' }],
     proposals: [{ id: 'proposal-1', name: 'Acme · Research', body: 'Draft' }],
     timeEntries: [{ id: 'time-1', project: 'Consulting', durationMs: 3600000 }],
     timer: { project: 'Research', elapsedMs: 1200, startedAt: 1000, running: true },
@@ -38,7 +39,7 @@ test('exports a versioned portable workspace without extension-only records', ()
   const result = transfer.createExport(workspace, '2026-12-22T09:00:00.000Z');
 
   assert.equal(result.format, 'the-ultimate-workdesk-workspace');
-  assert.equal(result.schemaVersion, 1);
+  assert.equal(result.schemaVersion, 2);
   assert.equal(result.exportedAt, '2026-12-22T09:00:00.000Z');
   assert.deepEqual(Object.keys(result.workspace), transfer.WORKSPACE_KEYS);
   assert.equal(Object.hasOwn(result.workspace, 'captures'), false);
@@ -57,6 +58,34 @@ test('prepares a full portable-data replacement without mutating existing or ext
   assert.deepEqual(result.captures, oldWorkspace.captures);
   assert.deepEqual(result.customData, oldWorkspace.customData);
   assert.deepEqual(result.clients, incoming.clients);
+  assert.deepEqual(result.jobs, incoming.jobs);
+});
+
+test('legacy exports without Job Radar preserve the current saved jobs', () => {
+  const legacy = transfer.createExport(sampleWorkspace(), '2026-12-22T09:00:00.000Z');
+  legacy.schemaVersion = 1;
+  delete legacy.workspace.jobs;
+  const current = sampleWorkspace();
+  current.jobs = [{ id: 'saved-job', name: 'Keep this opportunity', source: 'Referral' }];
+
+  const parsed = transfer.parseImport(JSON.stringify(legacy));
+  const result = transfer.prepareImport(current, parsed);
+
+  assert.deepEqual(result.jobs, current.jobs);
+  assert.deepEqual(parsed.workspace, legacy.workspace);
+});
+
+test('exports without Job Radar leave the current jobs unchanged on import', () => {
+  const pwaWorkspace = sampleWorkspace();
+  delete pwaWorkspace.jobs;
+  const exported = transfer.createExport(pwaWorkspace, '2026-12-22T09:00:00.000Z');
+  const current = sampleWorkspace();
+  current.jobs = [{ id: 'saved-job', name: 'Keep this opportunity', source: 'Referral' }];
+
+  assert.equal(exported.schemaVersion, 2);
+  assert.equal(Object.hasOwn(exported.workspace, 'jobs'), false);
+  const result = transfer.prepareImport(current, transfer.parseImport(JSON.stringify(exported)));
+  assert.deepEqual(result.jobs, current.jobs);
 });
 
 test('rejects malformed, unsupported, and unsafe JSON exports', () => {
@@ -64,11 +93,11 @@ test('rejects malformed, unsupported, and unsafe JSON exports', () => {
   const cases = [
     ['not JSON', '{'],
     ['wrong format', JSON.stringify({ ...valid, format: 'other' })],
-    ['unsupported version', JSON.stringify({ ...valid, schemaVersion: 2 })],
+    ['unsupported version', JSON.stringify({ ...valid, schemaVersion: 3 })],
     ['missing collection', JSON.stringify({ ...valid, workspace: { ...valid.workspace, tasks: undefined } })],
     ['invalid record', JSON.stringify({ ...valid, workspace: { ...valid.workspace, tasks: [{ name: 'No ID' }] } })],
     ['duplicate IDs', JSON.stringify({ ...valid, workspace: { ...valid.workspace, tasks: [{ id: 'same', name: 'A' }, { id: 'same', name: 'B' }] } })],
-    ['prototype key', '{"format":"the-ultimate-workdesk-workspace","schemaVersion":1,"exportedAt":"2026-12-22T09:00:00.000Z","workspace":{"tasks":[],"plans":[],"clients":[],"leads":[],"proposals":[],"timeEntries":[],"timer":null,"invoiceDraft":null,"__proto__":{}}}'],
+    ['prototype key', '{"format":"the-ultimate-workdesk-workspace","schemaVersion":2,"exportedAt":"2026-12-22T09:00:00.000Z","workspace":{"tasks":[],"plans":[],"clients":[],"leads":[],"jobs":[],"proposals":[],"timeEntries":[],"timer":null,"invoiceDraft":null,"__proto__":{}}}'],
   ];
 
   for (const [label, input] of cases) {
